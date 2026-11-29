@@ -1,0 +1,58 @@
+{% extends "tracker/base.html" %}
+{% block title %}Projects &middot; LandWatch{% endblock %}
+{% block content %}
+<div class="page-head d-flex justify-content-between align-items-end flex-wrap gap-2">
+  <div><h2 class="page-title">Projects</h2><p class="page-sub">{{ projects|length }} project{{ projects|length|pluralize }} shown, highest risk first.</p></div>
+  {% if perms.tracker.add_project %}<a href="{% url 'project_add' %}" class="btn btn-green"><i class="bi bi-plus-lg"></i> Add project</a>{% endif %}
+</div>
+
+<form method="get" class="card filter-bar p-3 mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-4"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by title..."></div>
+    <div class="col-md-3">
+      <select name="district" class="form-select">
+        <option value="">All districts</option>
+        {% for d in districts %}<option value="{{ d.id }}" {% if d.id|stringformat:"s" == district_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="level" class="form-select">
+        <option value="">All risk levels</option>
+        <option value="Low" {% if level == "Low" %}selected{% endif %}>Low</option>
+        <option value="Medium" {% if level == "Medium" %}selected{% endif %}>Medium</option>
+        <option value="High" {% if level == "High" %}selected{% endif %}>High</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-green flex-fill"><i class="bi bi-funnel"></i> Filter</button>
+      {% if q or district_id or level %}<a href="{% url 'project_list' %}" class="btn btn-outline-secondary" title="Clear filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card p-2 p-md-3">
+  <div class="table-responsive">
+  <table class="table table-modern">
+    <thead><tr><th>Project</th><th>Type</th><th>Progress</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for project in projects %}
+      <tr>
+        <td>
+          <a href="{% url 'project_detail' project.pk %}" class="title-link">{{ project.title }}</a>
+          <div class="small text-muted"><i class="bi bi-geo-alt"></i> {{ project.district.name }}, {{ project.district.state }}</div>
+        </td>
+        <td>{{ project.get_project_type_display }}</td>
+        <td style="min-width:190px">
+          <div class="bar-track mb-1"><div class="bar-fill" style="width: {{ project.progress_percent }}%"></div></div>
+          <small class="text-muted">{{ project.stages_done }}/7 stages{% if project.current_stage %} &middot; now: {{ project.current_stage.name }}{% endif %}</small>
+        </td>
+        <td>{% include "tracker/_risk_badge.html" %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4"><div class="empty"><i class="bi bi-search"></i>No projects match your search.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

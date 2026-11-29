@@ -1,0 +1,105 @@
+{% extends "tracker/base.html" %}
+{% block title %}{{ project.title }} &middot; LandWatch{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{% url 'project_list' %}" class="text-decoration-none"><i class="bi bi-arrow-left"></i> All projects</a></nav>
+
+<div class="card p-4 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="flex-fill">
+      <h2 class="page-title mb-2">{{ project.title }}</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="meta-chip" href="{% url 'district' project.district.code %}"><i class="bi bi-geo-alt"></i>{{ project.district.name }}, {{ project.district.state }}</a>
+        <span class="meta-chip"><i class="bi bi-tag"></i>{{ project.get_project_type_display }}</span>
+        <span class="meta-chip"><i class="bi bi-calendar3"></i>Started {{ project.start_date|date:"d M Y" }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        {% include "tracker/_risk_badge.html" %}
+        <span class="text-muted small">{{ project.stages_done }} of 7 stages complete{% if project.overdue_days %} &middot; <span class="text-danger fw-semibold">current stage {{ project.overdue_days }} days overdue</span>{% endif %}</span>
+      </div>
+      {% if perms.tracker.change_project %}<a href="{% url 'project_edit' project.pk %}" class="btn btn-sm btn-outline-secondary mt-3"><i class="bi bi-pencil"></i> Edit project</a>{% endif %}
+    </div>
+    <div class="score-ring risk-{{ project.risk_level|lower }}-ring" style="--pct: {{ project.risk_score }}">
+      <div class="inner"><div class="big">{{ project.risk_score }}</div><div class="of">out of 100</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card p-4 mb-3">
+      <div class="card-title-sm">Why this risk score?</div>
+      {% for row in breakdown %}
+        <div class="factor">
+          <div class="d-flex justify-content-between align-items-baseline">
+            <span class="name">{{ row.label }}</span>
+            <span class="pts">{{ row.points }} <span class="text-muted fw-normal">/ {{ row.max }}</span></span>
+          </div>
+          <div class="bar-track my-1"><div class="bar-fill {{ project.risk_level|lower }}" style="width: {% widthratio row.points row.max 100 %}%"></div></div>
+          <div class="detail">{{ row.detail }}</div>
+        </div>
+      {% endfor %}
+      <div class="d-flex justify-content-between align-items-center border-top pt-3">
+        <span class="fw-semibold">Total score</span><span class="fs-5 fw-bold">{{ project.risk_score }} / 100</span>
+      </div>
+      <div class="small text-muted mt-1">Low under 34 &middot; Medium 34&ndash;66 &middot; High 67 and above</div>
+    </div>
+
+    <div class="card p-4">
+      <div class="card-title-sm">Key figures</div>
+      <div class="fact"><span>Owners consented</span><strong>{{ project.owners_consented }} / {{ project.total_owners }}</strong></div>
+      <div class="fact"><span>Compensation paid</span><strong>&#8377;{{ project.compensation_paid }} / &#8377;{{ project.compensation_total }} cr</strong></div>
+      <div class="fact"><span>Litigation</span><strong>{% if project.has_litigation %}<span class="text-danger">Court case active</span>{% else %}None{% endif %}</strong></div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-4 mb-3">
+      <div class="card-title-sm">Stage timeline</div>
+      <ul class="timeline">
+      {% with current=project.current_stage %}
+      {% for stage in stages %}
+        <li class="tl-item {% if stage.actual_date %}{% if stage.is_late %}tl-late{% else %}tl-done{% endif %}{% elif stage == current %}tl-current{% else %}tl-pending{% endif %}">
+          <div class="tl-main">
+            <div class="tl-dot">{% if stage.actual_date %}<i class="bi bi-check-lg"></i>{% elif stage == current %}<i class="bi bi-hourglass-split"></i>{% else %}{{ forloop.counter }}{% endif %}</div>
+            <div class="tl-body">
+              <div class="tl-name">{{ stage.name }}
+                {% if stage.actual_date and stage.is_late %}<span class="tl-tag late">LATE</span>{% endif %}
+                {% if stage == current %}<span class="tl-tag now">{% if stage.is_late %}OVERDUE{% else %}IN PROGRESS{% endif %}</span>{% endif %}
+              </div>
+              <div class="tl-sub">Planned {{ stage.planned_date|date:"d M Y" }}{% if stage.actual_date %} &middot; completed {{ stage.actual_date|date:"d M Y" }}{% endif %}</div>
+            </div>
+          </div>
+          {% if not stage.actual_date and perms.tracker.change_stage and stage == current %}
+          <form method="post" action="{% url 'stage_complete' stage.id %}" class="tl-action d-flex gap-1">
+            {% csrf_token %}
+            {{ stage_form.actual_date }}
+            <button class="btn btn-sm btn-green">Done</button>
+          </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+      {% endwith %}
+      </ul>
+    </div>
+
+    <div class="card p-4">
+      <div class="card-title-sm">Remarks</div>
+      {% if perms.tracker.add_remark %}
+      <form method="post" action="{% url 'remark_add' project.pk %}" class="mb-3">
+        {% csrf_token %}
+        {{ remark_form.text }}
+        <button class="btn btn-sm btn-green mt-2"><i class="bi bi-chat-left-text"></i> Add remark</button>
+      </form>
+      {% endif %}
+      {% for r in remarks %}
+        <div class="remark">
+          <span class="avatar">{{ r.author.username|first|upper }}</span>
+          <div><div>{{ r.text }}</div><small class="text-muted">{{ r.author.username }} &middot; {{ r.created_at|date:"d M Y, H:i" }}</small></div>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">No remarks yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

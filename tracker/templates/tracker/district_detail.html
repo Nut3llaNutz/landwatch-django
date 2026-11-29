@@ -1,0 +1,40 @@
+{% extends "tracker/base.html" %}
+{% block title %}{{ district.name }} &middot; LandWatch{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2 class="page-title">{{ district.name }}, {{ district.state }}</h2>
+  <p class="page-sub d-flex flex-wrap align-items-center gap-2">
+    <span class="meta-chip"><i class="bi bi-hash"></i>{{ district.code }}</span>
+    <span>{{ projects|length }} project{{ projects|length|pluralize }}</span>
+    {% if last_district and last_district != district.code %}
+      <span class="meta-chip"><i class="bi bi-clock-history"></i>Last district you visited (cookie): <a href="{% url 'district' last_district %}">{{ last_district }}</a></span>
+    {% endif %}
+  </p>
+</div>
+
+<div class="card p-2 p-md-3 mb-4">
+  <div class="table-responsive">
+  <table class="table table-modern">
+    <thead><tr><th>Project</th><th>Current stage</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for project in projects %}
+      <tr>
+        <td><a href="{% url 'project_detail' project.pk %}" class="title-link">{{ project.title }}</a></td>
+        <td>{{ project.current_stage.name|default:"All stages complete" }}</td>
+        <td>{% include "tracker/_risk_badge.html" %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3"><div class="empty"><i class="bi bi-inbox"></i>No projects in this district.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if recent_projects %}
+<div class="card p-4">
+  <div class="card-title-sm">Recently viewed by you (session)</div>
+  <ul class="mb-0 ps-3">{% for p in recent_projects %}<li class="mb-1"><a href="{% url 'project_detail' p.pk %}">{{ p.title }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+{% block title %}Dashboard &middot; LandWatch{% endblock %}
+{% block content %}
+<div class="hero mb-4">
+  <div class="date">{% now "l, d F Y" %}</div>
+  <h2>Delay Risk Dashboard</h2>
+  <p>Every land acquisition project gets a 0&ndash;100 risk score, recalculated daily from its stages, landowner consent, compensation and litigation. Start with the red ones.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="d-flex align-items-center gap-3">
+    <div class="icon"><i class="bi bi-folder2-open"></i></div>
+    <div><div class="label">Total projects</div><div class="num">{{ total }}</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat stat-high"><div class="d-flex align-items-center gap-3">
+    <div class="icon"><i class="bi bi-exclamation-octagon"></i></div>
+    <div><div class="label">High risk</div><div class="num">{{ high }}</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat stat-medium"><div class="d-flex align-items-center gap-3">
+    <div class="icon"><i class="bi bi-exclamation-triangle"></i></div>
+    <div><div class="label">Medium risk</div><div class="num">{{ medium }}</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="d-flex align-items-center gap-3">
+    <div class="icon"><i class="bi bi-speedometer2"></i></div>
+    <div><div class="label">Average score</div><div class="num">{{ avg_score }}</div></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4"><div class="card p-4 h-100">
+    <div class="card-title-sm">Projects by risk level</div>
+    <div style="position:relative; height:230px"><canvas id="levelChart"></canvas></div>
+  </div></div>
+  <div class="col-lg-5"><div class="card p-4 h-100">
+    <div class="card-title-sm">Average risk by district</div>
+    <div style="position:relative; height:230px"><canvas id="districtChart"></canvas></div>
+  </div></div>
+  <div class="col-lg-3"><div class="card p-4 h-100">
+    <div class="card-title-sm">How to read the score</div>
+    <div class="legend-row"><span class="risk-pill risk-low">Low</span><span class="text-muted">0 &ndash; 33</span></div>
+    <div class="legend-row"><span class="risk-pill risk-medium">Medium</span><span class="text-muted">34 &ndash; 66</span></div>
+    <div class="legend-row"><span class="risk-pill risk-high">High</span><span class="text-muted">67 &ndash; 100</span></div>
+    <p class="text-muted small mt-3 mb-0">Points come from: overdue stage (30), late stages (20), owners not consented (20), unpaid compensation (15) and litigation (15).</p>
+  </div></div>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="card-title-sm mb-0">Top 5 projects needing attention</div>
+    <a href="{% url 'project_list' %}" class="small text-decoration-none">View all projects <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="table-responsive">
+  <table class="table table-modern">
+    <thead><tr><th>#</th><th>Project</th><th>District</th><th>Current stage</th><th>Overdue</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for project in top_risky %}
+      <tr>
+        <td><span class="rank">{{ forloop.counter }}</span></td>
+        <td><a href="{% url 'project_detail' project.pk %}" class="title-link">{{ project.title }}</a></td>
+        <td><a href="{% url 'district' project.district.code %}" class="text-decoration-none">{{ project.district.name }}</a></td>
+        <td>{{ project.current_stage.name|default:"All stages complete" }}</td>
+        <td>{% if project.overdue_days %}<span class="text-danger fw-semibold">{{ project.overdue_days }} days</span>{% else %}<span class="text-muted">&ndash;</span>{% endif %}</td>
+        <td>{% include "tracker/_risk_badge.html" %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6"><div class="empty"><i class="bi bi-inbox"></i>No projects yet.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'tracker/vendor/chart/chart.umd.min.js' %}"></script>
+<script>
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.color = '#6b7a73';
+  const data = JSON.parse(document.getElementById('chart-data').textContent);
+
+  new Chart(document.getElementById('levelChart'), {
+    type: 'doughnut',
+    data: { labels: ['Low', 'Medium', 'High'],
+            datasets: [{ data: data.levels, backgroundColor: ['#1f9d63', '#e8a317', '#d64545'], borderWidth: 3, borderColor: '#fff' }] },
+    options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } } }
+  });
+
+  new Chart(document.getElementById('districtChart'), {
+    type: 'bar',
+    data: { labels: data.district_labels,
+            datasets: [{ label: 'Average risk score', data: data.district_values,
+                         backgroundColor: data.district_values.map(v => v >= 67 ? '#d64545' : v >= 34 ? '#e8a317' : '#1f9d63'),
+                         borderRadius: 8, maxBarThickness: 38 }] },
+    options: { maintainAspectRatio: false,
+               scales: { y: { beginAtZero: true, max: 100, grid: { color: '#edf1ef' } }, x: { grid: { display: false } } },
+               plugins: { legend: { display: false } } }
+  });
+</script>
+{% endblock %}

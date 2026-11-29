@@ -1,0 +1,177 @@
+/* ==========================================================
+   LandWatch theme  -  one file, easy to explain.
+   Sections: 1 fonts  2 colours  3 base  4 navbar  5 cards
+             6 risk pills  7 score ring  8 timeline  9 tables
+             10 forms  11 login  12 misc
+   ========================================================== */
+
+/* 1. Fonts (bundled locally so the site works offline) */
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('../vendor/fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url('../vendor/fonts/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('../vendor/fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url('../vendor/fonts/inter-latin-700-normal.woff2') format('woff2'); }
+
+/* 2. Colours: change these and the whole site changes */
+:root {
+  --green-900: #0f3d2b;
+  --green-800: #145139;
+  --green-700: #1b6b4a;
+  --green-100: #e3f1ea;
+  --saffron:   #e8a33d;
+  --ink:       #1c2a24;
+  --muted:     #6b7a73;
+  --line:      #e3e9e6;
+  --page:      #f2f5f3;
+  --card:      #ffffff;
+
+  --low:       #1f9d63;  --low-soft:  #e1f4ea;
+  --medium:    #d98e04;  --medium-soft: #fdf1d6;
+  --high:      #d64545;  --high-soft: #fbe3e3;
+
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(16,40,30,.05), 0 8px 24px rgba(16,40,30,.06);
+}
+
+/* 3. Base */
+body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--page); color: var(--ink); }
+a { color: var(--green-700); }
+a:hover { color: var(--green-900); }
+.text-muted { color: var(--muted) !important; }
+.page-head { margin-bottom: 1.5rem; }
+.page-title { font-weight: 700; letter-spacing: -.02em; color: var(--green-900); margin: 0; }
+.page-sub { color: var(--muted); margin: .15rem 0 0; }
+.btn { border-radius: 10px; font-weight: 600; }
+.btn-green { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+.btn-green:hover, .btn-green:focus { background: var(--green-900); border-color: var(--green-900); color: #fff; }
+
+/* 4. Navbar */
+.lw-nav { background: linear-gradient(100deg, var(--green-900), var(--green-700)); box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+.lw-nav .navbar-brand { font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: .6rem; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--saffron); color: var(--green-900);
+              display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+.lw-nav .nav-link { color: rgba(255,255,255,.8); font-weight: 500; border-radius: 10px; padding: .45rem .85rem; margin: 0 .1rem; }
+.lw-nav .nav-link:hover { color: #fff; background: rgba(255,255,255,.1); }
+.lw-nav .nav-link.active { color: #fff; background: rgba(255,255,255,.18); }
+.user-chip { color: #fff; background: rgba(255,255,255,.14); border-radius: 999px; padding: .3rem .8rem .3rem .35rem;
+             display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--saffron); color: var(--green-900);
+          display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .75rem; }
+
+/* 5. Cards and stat tiles */
+.card { border: 0; border-radius: var(--radius); box-shadow: var(--shadow); background: var(--card); }
+.card-title-sm { font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .9rem; }
+.stat { padding: 1.1rem 1.25rem; position: relative; overflow: hidden; }
+.stat::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent, var(--green-700)); }
+.stat .icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+              background: var(--accent-soft, var(--green-100)); color: var(--accent, var(--green-700)); font-size: 1.25rem; }
+.stat .label { font-size: .8rem; color: var(--muted); font-weight: 500; }
+.stat .num { font-size: 2rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.stat-high   { --accent: var(--high);   --accent-soft: var(--high-soft); }
+.stat-medium { --accent: var(--medium); --accent-soft: var(--medium-soft); }
+.stat-low    { --accent: var(--low);    --accent-soft: var(--low-soft); }
+.hero { background: linear-gradient(120deg, var(--green-900), var(--green-700)); color: #fff; border-radius: var(--radius);
+        padding: 1.5rem 1.75rem; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.hero::after { content: ''; position: absolute; right: -40px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+               background: rgba(232,163,61,.22); }
+.hero h2 { font-weight: 700; letter-spacing: -.02em; margin: 0 0 .25rem; }
+.hero p { margin: 0; color: rgba(255,255,255,.8); max-width: 640px; }
+.hero .date { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--saffron); font-weight: 600; margin-bottom: .4rem; }
+
+/* 6. Risk pills */
+.risk-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .28rem .7rem; border-radius: 999px;
+             font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.risk-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.risk-low    { color: var(--low);    background: var(--low-soft); }
+.risk-medium { color: var(--medium); background: var(--medium-soft); }
+.risk-high   { color: var(--high);   background: var(--high-soft); }
+.risk-pill .score { font-weight: 500; opacity: .8; }
+.legend-row { display: flex; align-items: center; justify-content: space-between; padding: .55rem 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
+.legend-row:last-child { border-bottom: 0; }
+
+/* 7. Score ring (pure CSS) and mini bars */
+.score-ring { --pct: 0; --col: var(--low); width: 128px; height: 128px; border-radius: 50%; flex: none;
+              background: conic-gradient(var(--col) calc(var(--pct) * 1%), #e6ece9 0);
+              display: flex; align-items: center; justify-content: center; }
+.score-ring.risk-high-ring   { --col: var(--high); }
+.score-ring.risk-medium-ring { --col: var(--medium); }
+.score-ring.risk-low-ring    { --col: var(--low); }
+.score-ring .inner { width: 98px; height: 98px; border-radius: 50%; background: #fff; display: flex; flex-direction: column;
+                     align-items: center; justify-content: center; }
+.score-ring .big { font-size: 2.1rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.score-ring .of { font-size: .7rem; color: var(--muted); }
+.bar-track { height: 7px; border-radius: 99px; background: #e9eeeb; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: var(--green-700); }
+.bar-fill.low { background: var(--low); } .bar-fill.medium { background: var(--medium); } .bar-fill.high { background: var(--high); }
+.factor { margin-bottom: 1rem; }
+.factor .name { font-weight: 600; font-size: .9rem; }
+.factor .detail { font-size: .78rem; color: var(--muted); }
+.factor .pts { font-weight: 700; font-size: .9rem; }
+.meta-chip { display: inline-flex; align-items: center; gap: .35rem; background: var(--green-100); color: var(--green-800);
+             padding: .25rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 500; text-decoration: none; }
+a.meta-chip:hover { background: #d3e8dc; color: var(--green-900); }
+.fact { display: flex; justify-content: space-between; padding: .6rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.fact:last-child { border-bottom: 0; }
+.fact span:first-child { color: var(--muted); }
+
+/* 8. Timeline */
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before { content: ''; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.tl-item { position: relative; display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; padding: .55rem 0; }
+.tl-dot { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; flex: none; display: flex; align-items: center;
+          justify-content: center; font-size: .9rem; background: #fff; border: 2px solid var(--line); color: #b6c1bb; }
+.tl-done .tl-dot    { background: var(--low); border-color: var(--low); color: #fff; }
+.tl-late .tl-dot    { background: var(--high); border-color: var(--high); color: #fff; }
+.tl-current .tl-dot { border-color: var(--saffron); color: var(--saffron); box-shadow: 0 0 0 5px rgba(232,163,61,.2); }
+.tl-name { font-weight: 600; }
+.tl-pending .tl-name { color: var(--muted); font-weight: 500; }
+.tl-sub { font-size: .8rem; color: var(--muted); }
+.tl-tag { font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: 99px; margin-left: .4rem; vertical-align: middle; }
+.tl-tag.late { background: var(--high-soft); color: var(--high); }
+.tl-tag.now  { background: var(--medium-soft); color: var(--medium); }
+.tl-body { flex: 1; min-width: 0; }
+.tl-main { display: flex; gap: .9rem; flex: 1; }
+.tl-action { flex: none; }
+
+/* 9. Tables */
+.table-modern { margin: 0; }
+.table-modern thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600;
+                          border-bottom: 1px solid var(--line); background: transparent; padding: .8rem .9rem; }
+.table-modern tbody td { padding: .85rem .9rem; border-color: var(--line); vertical-align: middle; }
+.table-modern tbody tr:hover { background: #f7faf8; }
+.table-modern .title-link { font-weight: 600; text-decoration: none; color: var(--ink); }
+.table-modern .title-link:hover { color: var(--green-700); }
+.rank { width: 28px; height: 28px; border-radius: 8px; background: var(--green-100); color: var(--green-800); font-weight: 700;
+        font-size: .8rem; display: inline-flex; align-items: center; justify-content: center; }
+.empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
+.empty i { font-size: 2rem; display: block; margin-bottom: .5rem; opacity: .5; }
+
+/* 10. Forms */
+.form-control, .form-select { border-radius: 10px; border-color: #d5ddd9; padding: .55rem .8rem; }
+.form-control:focus, .form-select:focus { border-color: var(--green-700); box-shadow: 0 0 0 .2rem rgba(27,107,74,.15); }
+.form-label { font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+.form-check-input:checked { background-color: var(--green-700); border-color: var(--green-700); }
+.form-section { font-size: .8rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--green-700);
+                display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .8rem; }
+.form-section:first-of-type { margin-top: 0; }
+.form-section::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.field-error { color: var(--high); font-size: .8rem; margin-top: .25rem; display: flex; gap: .3rem; align-items: center; }
+.is-invalid-soft { border-color: var(--high) !important; }
+.filter-bar .form-control, .filter-bar .form-select { background-color: #f8faf9; }
+
+/* 11. Login */
+.login-wrap { min-height: calc(100vh - 110px); display: flex; align-items: center; justify-content: center; }
+.login-shell { width: 100%; max-width: 760px; margin: 0 auto; overflow: hidden; display: flex; }
+.login-side { flex: 1.05; background: linear-gradient(150deg, var(--green-900), var(--green-700)); color: #fff; padding: 1.75rem; position: relative; }
+.login-side::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(232,163,61,.25); }
+.login-side h2 { font-weight: 700; letter-spacing: -.02em; }
+.login-side li { margin-bottom: .8rem; color: rgba(255,255,255,.88); }
+.login-side li i { color: var(--saffron); margin-right: .5rem; }
+.login-form { flex: 1; padding: 1.75rem; }
+@media (max-width: 768px) { .login-shell { flex-direction: column; margin-top: 1rem; } .login-side, .login-form { padding: 1.75rem; } }
+
+/* 12. Misc */
+.alert { border: 0; border-radius: 12px; box-shadow: var(--shadow); }
+.remark { display: flex; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.remark:last-child { border-bottom: 0; }
+.remark .avatar { width: 34px; height: 34px; background: var(--green-100); color: var(--green-800); font-size: .85rem; flex: none; }
+.lw-footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 1.5rem 0 2rem; }

@@ -1,0 +1,55 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LandWatch{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231b6b4a'/%3E%3Ccircle cx='50' cy='42' r='16' fill='%23e8a33d'/%3E%3Cpath d='M50 82 28 52h44z' fill='%23e8a33d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'tracker/vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'tracker/vendor/icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'tracker/css/landwatch.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+{% with page=request.resolver_match.url_name %}
+<nav class="navbar navbar-expand-lg navbar-dark lw-nav mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'dashboard' %}"><span class="brand-mark"><i class="bi bi-geo-alt-fill"></i></span> LandWatch</a>
+    {% if user.is_authenticated %}
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <div class="navbar-nav me-auto ms-lg-3">
+        <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+        <a class="nav-link {% if page == 'project_list' or page == 'project_detail' or page == 'project_edit' %}active{% endif %}" href="{% url 'project_list' %}"><i class="bi bi-folder2-open me-1"></i>Projects</a>
+        {% if perms.tracker.add_project %}<a class="nav-link {% if page == 'project_add' %}active{% endif %}" href="{% url 'project_add' %}"><i class="bi bi-plus-circle me-1"></i>Add project</a>{% endif %}
+        {% if user.is_staff %}<a class="nav-link" href="/admin/"><i class="bi bi-gear me-1"></i>Admin</a>{% endif %}
+      </div>
+      <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+        {% csrf_token %}
+        <span class="user-chip"><span class="avatar">{{ user.username|first|upper }}</span>{{ user.username }}</span>
+        <button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Logout</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+{% endwith %}
+{% endif %}
+
+<main class="container">
+  {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show d-flex align-items-center gap-2">
+      <i class="bi {% if message.tags == 'error' %}bi-exclamation-circle-fill{% else %}bi-check-circle-fill{% endif %}"></i>
+      <div>{{ message }}</div>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="lw-footer">LandWatch &middot; Land Acquisition Delay Early-Warning System &middot; Ministry of Rural Development</footer>
+
+<script src="{% static 'tracker/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
