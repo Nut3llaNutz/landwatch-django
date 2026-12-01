@@ -1,6 +1,8 @@
 from datetime import date
 
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 
 from .models import Project, Remark
 
@@ -35,10 +37,16 @@ class ProjectForm(forms.ModelForm):
 class StageCompleteForm(forms.Form):
     actual_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date", "class": "form-control form-control-sm"}))
 
+    def __init__(self, *args, project=None, **kwargs):
+        self.project = project
+        super().__init__(*args, **kwargs)
+
     def clean_actual_date(self):
         d = self.cleaned_data["actual_date"]
         if d > date.today():
             raise forms.ValidationError("Completion date cannot be in the future.")
+        if self.project and d < self.project.start_date:
+            raise forms.ValidationError("Completion date cannot be earlier than project start date.")
         return d
 
 
@@ -48,3 +56,21 @@ class RemarkForm(forms.ModelForm):
         fields = ["text"]
         widgets = {"text": forms.Textarea(attrs={"rows": 2, "class": "form-control",
                                                  "placeholder": "Add a note, e.g. reason for delay..."})}
+
+
+class RegisterForm(UserCreationForm):
+    email = forms.EmailField(required=True, label="Email address")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password1"].label = "Password"
+        self.fields["password2"].label = "Confirm password"
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()

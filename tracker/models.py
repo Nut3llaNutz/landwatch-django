@@ -1,10 +1,14 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 
-# The 7 stages every project goes through, with the number of days
-# (from the project start date) by which each stage SHOULD be finished.
+# Illustrative 7 legal stages every project goes through, with default day offsets
+# (from the project start date) by which each stage is expected to finish.
+# Override via settings.LANDWATCH_STAGE_PLAN if needed.
 STAGE_PLAN = [
     ("Social Impact Assessment", 30),
     ("Preliminary Notification", 75),
@@ -14,6 +18,11 @@ STAGE_PLAN = [
     ("Compensation Payment", 300),
     ("Possession of Land", 360),
 ]
+
+
+def get_stage_plan():
+    """Return configured stage plan or the default 7-stage plan."""
+    return getattr(settings, "LANDWATCH_STAGE_PLAN", STAGE_PLAN)
 
 # Maximum points each risk factor can add (they total 100).
 WEIGHTS = {
@@ -54,8 +63,12 @@ class Project(models.Model):
     start_date = models.DateField()
     total_owners = models.PositiveIntegerField(help_text="Total landowners affected")
     owners_consented = models.PositiveIntegerField(default=0)
-    compensation_total = models.DecimalField(max_digits=10, decimal_places=2, help_text="in ₹ crore")
-    compensation_paid = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="in ₹ crore")
+    compensation_total = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))], help_text="in ₹ crore"
+    )
+    compensation_paid = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(Decimal("0.00"))], help_text="in ₹ crore"
+    )
     has_litigation = models.BooleanField(default=False, help_text="Is there a court case?")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL)
@@ -66,6 +79,24 @@ class Project(models.Model):
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        errors = {}
+        if self.total_owners is not None and self.owners_consented is not None:
+            if self.owners_consented > self.total_owners:
+                errors["owners_consented"] = "Consented owners cannot be more than total owners."
+        if self.compensation_total is not None and self.compensation_total < 0:
+            errors["compensation_total"] = "Total compensation cannot be negative."
+        if self.compensation_paid is not None and self.compensation_paid < 0:
+            errors["compensation_paid"] = "Compensation paid cannot be negative."
+        if (
+            self.compensation_total is not None
+            and self.compensation_paid is not None
+            and self.compensation_paid > self.compensation_total
+        ):
+            errors["compensation_paid"] = "Compensation paid cannot exceed the total compensation."
+        if errors:
+            raise ValidationError(errors)
 
     # ---------- stage helpers ----------
     def current_stage(self):
@@ -94,17 +125,22 @@ class Project(models.Model):
         done = [s for s in self.stages.all() if s.actual_date]
         if not done:
             return 0.0
-        return sum(1 for s in done if s.actual_date > s.planned_date) / len(done)
+        share = sum(1 for s in done if s.actual_date > s.planned_date) / len(done)
+        return min(1.0, max(0.0, share))
 
     def non_consent_share(self):
-        if not self.total_owners:
+        if not self.total_owners or self.total_owners <= 0:
             return 0.0
-        return max(0, self.total_owners - self.owners_consented) / self.total_owners
+        consented = max(0, self.owners_consented or 0)
+        share = max(0, self.total_owners - consented) / self.total_owners
+        return min(1.0, max(0.0, share))
 
     def compensation_pending_share(self):
-        if not self.compensation_total:
+        if not self.compensation_total or self.compensation_total <= 0:
             return 0.0
-        return float(max(0, self.compensation_total - self.compensation_paid) / self.compensation_total)
+        paid = max(Decimal("0.00"), self.compensation_paid or Decimal("0.00"))
+        share = float(max(Decimal("0.00"), self.compensation_total - paid) / self.compensation_total)
+        return min(1.0, max(0.0, share))
 
     # ---------- the risk score (rule-based, fully explainable) ----------
     def risk_breakdown(self, today=None):
@@ -129,7 +165,8 @@ class Project(models.Model):
 
     @property
     def risk_score(self):
-        return round(sum(r["points"] for r in self.risk_breakdown()))
+        total = round(sum(r["points"] for r in self.risk_breakdown()))
+        return max(0, min(100, total))
 
     @property
     def risk_level(self):
@@ -155,6 +192,16 @@ class Stage(models.Model):
 
     class Meta:
         ordering = ["order"]
+        constraints = [
+            models.UniqueConstraint(fields=["project", "order"], name="unique_stage_order_per_project"),
+        ]
+
+    def clean(self):
+        if self.actual_date:
+            if self.actual_date > date.today():
+                raise ValidationError({"actual_date": "Completion date cannot be in the future."})
+            if self.project_id and self.actual_date < self.project.start_date:
+                raise ValidationError({"actual_date": "Completion date cannot be earlier than project start date."})
 
     def __str__(self):
         return f"{self.project.title} – {self.name}"
@@ -179,7 +226,13 @@ class Remark(models.Model):
 
 
 def create_default_stages(project):
-    """Create the 7 stages for a new project, based on its start date."""
-    for order, (name, days) in enumerate(STAGE_PLAN, start=1):
-        Stage.objects.create(project=project, name=name, order=order,
-                             planned_date=project.start_date + timedelta(days=days))
+    """Create the default stages for a project idempotently, based on its start date."""
+    for order, (name, days) in enumerate(get_stage_plan(), start=1):
+        Stage.objects.get_or_create(
+            project=project,
+            order=order,
+            defaults={
+                "name": name,
+                "planned_date": project.start_date + timedelta(days=days),
+            },
+        )

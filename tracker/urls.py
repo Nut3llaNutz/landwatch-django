@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("register/", views.register, name="register"),
     path("projects/", views.project_list, name="project_list"),
     path("projects/add/", views.project_add, name="project_add"),
     path("projects/<int:pk>/", views.project_detail, name="project_detail"),          # URL with a parameter
